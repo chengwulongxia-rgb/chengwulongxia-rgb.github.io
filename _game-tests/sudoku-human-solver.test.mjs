@@ -1,8 +1,55 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as human from '../sudoku/human-solver.mjs';
+import {solve,validBoard} from '../sudoku/solver.mjs';
 const empty=()=>Array(81).fill(0);
+for(const type of ['row','col','box'])test(`naked triple ${type}: exact union, persistence and negative patterns`,()=>{
+ const cells=cellsOf(type,0),support=type==='box'?[0,10,20]:cells.slice(0,3),digits=support.map(i=>solved[i]).sort((a,b)=>a-b);
+ const state=fixture(cs=>{for(const i of support)cs[i]=[...digits];});
+ const {step,after}=checkElimination(state,'naked-triple');
+ assert.deepEqual(step.evidenceCells,support);assert.deepEqual(step.units,[{type,index:0}]);
+ assert.ok(step.eliminations.every(e=>!support.includes(e.cell)&&digits.includes(e.digit)));
+ const next=human.nextStep(after);if(next){const more=human.applyStep(after,next);for(const e of step.eliminations)assert.ok(!more.candidates[e.cell].includes(e.digit));}
+ for(const mode of ['four','four-union','single','noop']){
+  const near=structuredClone(state);
+  if(mode==='four')near.candidates[support[2]]=[...digits,[1,2,3,4,5,6,7,8,9].find(d=>!digits.includes(d))].sort((a,b)=>a-b);
+  if(mode==='four-union'){
+   const [a,b,c]=support.map(i=>solved[i]),d=[1,2,3,4,5,6,7,8,9].find(n=>!digits.includes(n));
+   for(const [j,values] of [[a,b],[b,c],[c,d]].entries())near.candidates[support[j]]=values.sort((x,y)=>x-y);
+   assert.equal(new Set(support.flatMap(i=>near.candidates[i])).size,4);
+   assert.ok(support.every(i=>near.candidates[i].length===2));
+  }
+  if(mode==='single')near.candidates[support[0]]=[solved[support[0]]];
+  if(mode==='noop')for(const kind of ['row','col','box'])for(let n=0;n<9;n++){const unit=cellsOf(kind,n);if(support.every(i=>unit.includes(i)))for(const i of unit)if(!support.includes(i))near.candidates[i]=near.candidates[i].filter(d=>!digits.includes(d));}
+  for(let i=0;i<81;i++)assert.ok(near.candidates[i].includes(solved[i]));
+  assert.equal(human.nextStep(near,{techniques:['naked-triple']}),null,mode);
+ }
+});
+for(const type of ['row','col'])test(`X-Wing ${type}: exact two bases, sound targets and near misses`,()=>{
+ const bases=type==='row'?[0,3]:[0,3],lines=bases.map(n=>cellsOf(type,n));
+ const cross=i=>type==='row'?i%9:Math.floor(i/9);
+ const covers=lines.map(cells=>cross(cells.find(i=>solved[i]===1))).sort((a,b)=>a-b);
+ const corners=lines.flatMap(cells=>cells.filter(i=>covers.includes(cross(i)))).sort((a,b)=>a-b);
+ const state=fixture(cs=>{for(const cells of lines)for(const i of cells)if(!corners.includes(i))cs[i]=cs[i].filter(d=>d!==1);});
+ const {step}=checkElimination(state,'x-wing');
+ assert.deepEqual(step.evidenceCells,corners);assert.deepEqual(step.units.slice(0,2),bases.map(index=>({type,index})));
+ assert.ok(step.eliminations.every(e=>e.digit===1&&covers.includes(cross(e.cell))&&!corners.includes(e.cell)));
+ assert.deepEqual(step,human.nextStep(state,{techniques:['x-wing']}));
+ for(const mode of ['third','rectangle','noop']){
+  const near=structuredClone(state);
+  if(mode==='third'){const i=lines[1].find(i=>!corners.includes(i));near.candidates[i]=[...near.candidates[i],1].sort((a,b)=>a-b);}
+  if(mode==='rectangle'){const i=corners.find(i=>lines[1].includes(i)&&solved[i]!==1);near.candidates[i]=near.candidates[i].filter(d=>d!==1);const j=lines[1].find(i=>!covers.includes(cross(i)));near.candidates[j]=[...near.candidates[j],1].sort((a,b)=>a-b);}
+  if(mode==='noop')for(let i=0;i<81;i++)if(!corners.includes(i)&&covers.includes(cross(i)))near.candidates[i]=near.candidates[i].filter(d=>d!==1);
+  assert.equal(human.nextStep(near,{techniques:['x-wing']}),null,mode);
+ }
+});
 const solved=Array.from({length:81},(_,i)=>(Math.floor(i/9)*3+Math.floor(Math.floor(i/9)/3)+i%9)%9+1);
+assert.ok(validBoard(solved,true));
+assert.deepEqual(solve(solved.map((d,i)=>i%10===0?0:d)),solved);
+test('naked triple also accepts three two-candidate cells with union exactly three',()=>{
+ const state=fixture(cs=>{cs[0]=[1,2];cs[1]=[2,3];cs[2]=[1,3];});
+ const {step}=checkElimination(state,'naked-triple');assert.deepEqual(step.evidenceCells,[0,1,2]);
+});
 test('candidate state is pure, deterministic and rejects invalid boards',()=>{
  const b=empty();b[0]=1;const before=[...b];
  const state=human.createReasoningState(b);

@@ -1,8 +1,14 @@
-import {validBoard,countSolutions,peers,TIERS} from './solver.mjs';
+import {validBoard,countSolutions,peers} from './solver.mjs';
 export const KEY='chengwu-sudoku-v1';
-import {ratingMetadata} from './rated-generator.mjs';
-import {createReasoningState,nextStep,applyStep,rate,ANALYSIS_VERSION} from './human-solver.mjs';
-function metadata(p){const report=p.tier!=='hard'&&p.metadata?.analysisVersion===ANALYSIS_VERSION?rate(p.givens,{maxSteps:200}):null;return ratingMetadata(p.givens,p.tier,report?.rating===p.tier?report:null);}
+import {ratingMetadata,verifyBankSource} from './rated-generator.mjs';
+import {createReasoningState,nextStep,applyStep,rate,ANALYSIS_VERSION,DIFFICULTY_LEVELS} from './human-solver.mjs';
+function metadata(p){
+ // Never infer the new hard level from an old hard ID or trust stored ratings.
+ const report=rate(p.givens,{maxSteps:200});
+ const source=p.version!==1&&p.metadata?.analysisVersion===ANALYSIS_VERSION&&p.metadata?.provenance==='verified-bank-variant'&&report.rating===p.tier?verifyBankSource(p.givens,p.tier,p.metadata.source):null;
+ return {...ratingMetadata(p.givens,p.tier,report),provenance:source?'verified-bank-variant':'legacy-reassessed',...(source?{source,...(p.metadata.legacyRequestedTier==='normal'?{legacyRequestedTier:'normal'}:{})}:{})};
+}
+const savedTier=tier=>tier==='normal'||DIFFICULTY_LEVELS.some(l=>l.id===tier);
 const freshReason=board=>({base:[...board],trace:[],state:createReasoningState(board)});
 const snapshot=s=>({board:[...s.board],notes:s.notes.map(n=>[...n]),reason:structuredClone(s.reason)});
 const changed=(s,values)=>({...s,...values,revision:s.revision+1,history:[...s.history.slice(-199),snapshot(s)]});
@@ -46,7 +52,7 @@ export function validateSaved(s){
  try{
  const boardOK=b=>digits(b)&&s.givens.every((d,i)=>!d||d===b[i]);
  const notesOK=(ns,b)=>Array.isArray(ns)&&ns.length===81&&ns.every((n,i)=>note(n)&&(!b[i]||n.length===0));
- if(!s||![1,2].includes(s.version)||!Object.hasOwn(TIERS,s.tier)||!validBoard(s.givens)||!validBoard(s.solution,true)||!s.givens.every((d,i)=>!d||d===s.solution[i])||countSolutions(s.givens)!==1||!boardOK(s.board)||!notesOK(s.notes,s.board)||!Number.isFinite(s.elapsed)||s.elapsed<0||s.elapsed>31536000000||!Number.isInteger(s.hints)||s.hints<0||s.hints>1000000||typeof s.paused!=='boolean'||!Array.isArray(s.history)||s.history.length>200)return null;
+ if(!s||![1,2].includes(s.version)||!savedTier(s.tier)||!validBoard(s.givens)||!validBoard(s.solution,true)||!s.givens.every((d,i)=>!d||d===s.solution[i])||countSolutions(s.givens)!==1||!boardOK(s.board)||!notesOK(s.notes,s.board)||!Number.isFinite(s.elapsed)||s.elapsed<0||s.elapsed>31536000000||!Number.isInteger(s.hints)||s.hints<0||s.hints>1000000||typeof s.paused!=='boolean'||!Array.isArray(s.history)||s.history.length>200)return null;
  let history=[];
  if(s.version===1){
   let board=[...s.board],notes=structuredClone(s.notes);

@@ -28,8 +28,17 @@
  */
 import {validBoard, peers} from './solver.mjs';
 
-export const ANALYSIS_VERSION = 'human-v1';
-export const TECHNIQUES = Object.freeze(['naked-single','hidden-single','locked-candidates','naked-pair','hidden-pair']);
+export const ANALYSIS_VERSION = 'human-v2';
+export const TECHNIQUES = Object.freeze(['naked-single','hidden-single','locked-candidates','naked-pair','hidden-pair','naked-triple','x-wing']);
+/** Site-specific fixed-strategy ratings, not absolute human difficulty or clue counts. */
+export const DIFFICULTY_LEVELS = Object.freeze([
+ ['intro','入門','只用裸單，練習逐格找唯一候選。',1],
+ ['easy','初級','加入隱單，找出單位內唯一位置。',2],
+ ['medium','中級','加入區塊與行列的候選鎖定。',3],
+ ['advanced','進階','加入裸對與隱對的候選排除。',5],
+ ['hard','困難','加入裸三數組的候選排除。',6],
+ ['expert','專家','加入行列雙向 X-Wing。',7],
+].map(([id,label,description,count])=>Object.freeze({id,label,description,techniques:Object.freeze(TECHNIQUES.slice(0,count))})));
 const DIGITS = [1,2,3,4,5,6,7,8,9];
 const UNITS = ['row','col','box'].flatMap(type=>Array.from({length:9},(_,index)=>({type,index,cells:Array.from({length:81},(_,i)=>i).filter(i=>type==='row'?Math.floor(i/9)===index:type==='col'?i%9===index:Math.floor(i/27)*3+Math.floor(i%9/3)===index)})));
 const legal = board=>board.map((v,i)=>v?[]:DIGITS.filter(d=>!board.some((n,j)=>n===d&&peers(i,j))));
@@ -80,6 +89,26 @@ export function nextStep(state,{techniques=TECHNIQUES}={}){
   const eliminations=left.flatMap(cell=>state.candidates[cell].filter(d=>d!==a&&d!==b).map(digit=>({cell,digit})));
   if(eliminations.length)return makeStep('hidden-pair',[u],left,[],eliminations);
  }
+ if(techniques.includes('naked-triple'))for(const u of UNITS){
+  const eligible=u.cells.filter(i=>state.candidates[i].length>=2&&state.candidates[i].length<=3);
+  for(let a=0;a<eligible.length-2;a++)for(let b=a+1;b<eligible.length-1;b++)for(let c=b+1;c<eligible.length;c++){
+   const cells=[eligible[a],eligible[b],eligible[c]],digits=[...new Set(cells.flatMap(i=>state.candidates[i]))].sort((a,b)=>a-b);
+   if(digits.length!==3)continue;
+   const eliminations=u.cells.filter(i=>!cells.includes(i)).flatMap(cell=>digits.filter(d=>state.candidates[cell].includes(d)).map(digit=>({cell,digit})));
+   if(eliminations.length)return makeStep('naked-triple',[u],cells,[],eliminations);
+  }
+ }
+ if(techniques.includes('x-wing'))for(const type of ['row','col']){
+  const lines=UNITS.filter(u=>u.type===type),coverType=type==='row'?'col':'row',cross=i=>type==='row'?i%9:Math.floor(i/9);
+  for(let a=0;a<8;a++)for(let b=a+1;b<9;b++)for(const digit of DIGITS){
+   const left=lines[a].cells.filter(i=>state.candidates[i].includes(digit)),right=lines[b].cells.filter(i=>state.candidates[i].includes(digit));
+   if(left.length!==2||right.length!==2||!left.every((i,j)=>cross(i)===cross(right[j])))continue;
+   const covers=left.map(cross),cells=[...left,...right];
+   const targets=UNITS.filter(u=>u.type===coverType&&covers.includes(u.index));
+   const eliminations=targets.flatMap(u=>u.cells.filter(i=>!cells.includes(i)&&state.candidates[i].includes(digit)).map(cell=>({cell,digit})));
+   if(eliminations.length)return makeStep('x-wing',[lines[a],lines[b],...targets],cells,[],eliminations);
+  }
+ }
  return null;
 }
 /** Only a currently justified canonical step is accepted (including on replay). */
@@ -111,8 +140,19 @@ export function analyze(board,{techniques=TECHNIQUES,maxSteps=1000}={}){
  * safety net, deliberately not guessed or searched by this human framework.
  */
 export function rate(board,{maxSteps=1000}={}){
- const singles=analyze(board,{techniques:TECHNIQUES.slice(0,2),maxSteps});
- const analysis=singles.status==='solved'?singles:analyze(board,{maxSteps});
- const rating=singles.status==='solved'?'easy':singles.status==='stalled'&&analysis.status==='solved'?'normal':null;
- return {version:ANALYSIS_VERSION,rating,singles,analysis};
+ const reports=[];let rating=null;
+ for(const level of DIFFICULTY_LEVELS){
+  const report=analyze(board,{techniques:level.techniques,maxSteps});
+  reports.push({id:level.id,...report});
+  if(report.status==='solved'){rating=level.id;break;}
+  // Only a genuine strategy stall permits promotion. Invalid/budget outcomes
+  // are inconclusive and must never masquerade as a harder puzzle.
+  if(report.status!=='stalled')break;
+ }
+ const analysis=reports.at(-1);
+ // Preserve the historical two-single report for callers, without using it to
+ // skip any tier. A naked-single completion also is a singles completion.
+ const singles=reports.find(r=>r.id==='easy')??(rating==='intro'?reports[0]:analyze(board,{techniques:TECHNIQUES.slice(0,2),maxSteps}));
+ const evidence={lowerLevels:reports.filter(r=>r.id!==rating).map(r=>({id:r.id,status:r.status})),solvedLevel:rating};
+ return {version:ANALYSIS_VERSION,rating,singles,analysis,reports,evidence};
 }

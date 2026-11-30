@@ -1,8 +1,15 @@
 import {peers} from './solver.mjs';
+import {DIFFICULTY_LEVELS} from './human-solver.mjs';
 import {createState,edit,undo,reveal,previewHint,applyHint,conflicts,complete,tick,load,save} from './state.mjs';
 import {createPuzzleRequests} from './puzzle-request.mjs';
 const requests=createPuzzleRequests();let requestVersion=0,hintPreview=null,evidenceShown=false;
-const $=id=>document.getElementById(id),names={easy:'輕鬆',normal:'日常',hard:'舊版／未評級'};
+const $=id=>document.getElementById(id);
+const focusNames={'naked-single':'唯一候選','hidden-single':'唯一位置','locked-candidates':'區塊排除','hidden-pair':'數對','naked-triple':'三數組','x-wing':'X-Wing'};
+const levelLabel=level=>`${DIFFICULTY_LEVELS.indexOf(level)+1} ${level.label} · ${focusNames[level.techniques.at(-1)]}`;
+const levelDescription=level=>level.description+(level.id==='intro'?'':' 前級策略會卡住。');
+for(const level of DIFFICULTY_LEVELS){const option=document.createElement('option');option.value=level.id;option.textContent=levelLabel(level);$('difficulty').append(option);}
+function describeSelection(){const level=DIFFICULTY_LEVELS.find(l=>l.id===$('difficulty').value)||DIFFICULTY_LEVELS[0];$('difficulty-description').textContent=`新題選擇：${levelDescription(level)}`;}
+$('difficulty').addEventListener('change',describeSelection);describeSelection();
 let storage;try{storage=window.localStorage;}catch{storage=null;}
 let state=load(storage),hidden=document.hidden,selected=-1,pencil=false,busy=false,dialogOpen=false,last=performance.now(),wonShown=false,pending=null,notice='';
 const format=ms=>{const sec=Math.floor(ms/1000);return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;};
@@ -22,7 +29,10 @@ function render(){
  const b=cells[i],n=state.board[i];b.className=['cell',state.givens[i]?'given':'',selected===i?'selected':'',peers(i,selected)?'peer':'',digit&&digit===n?'same':'',bad.has(i)?'conflict':''].filter(Boolean).join(' ');b.dataset.given=String(!!state.givens[i]);b.dataset.value=n;b.setAttribute('aria-label',`第 ${Math.floor(i/9)+1} 列，第 ${i%9+1} 格，${n||'空白'}${state.givens[i]?'，題目':''}${bad.has(i)?'，重複':''}`);b.setAttribute('aria-pressed',String(selected===i));
  b.replaceChildren();if(n)b.textContent=n;else if(state.notes[i].length){const notes=document.createElement('span');notes.className='notes';for(let d=1;d<=9;d++){const item=document.createElement('span');item.className='note';item.textContent=state.notes[i].includes(d)?d:'';notes.append(item);}b.append(notes);}
  }
- $('time').textContent=format(state.elapsed);$('progress').textContent=state.board.filter(Boolean).length;$('tier-label').textContent=`${state.metadata?.rating?names[state.tier]+' · 技巧評級':'舊版／未評級'} · ${state.givens.filter(Boolean).length} 個已知數`;
+ $('time').textContent=format(state.elapsed);$('progress').textContent=state.board.filter(Boolean).length;const level=DIFFICULTY_LEVELS.find(l=>l.id===state.metadata?.rating);
+ $('tier-label').dataset.rating=level?.id??'unrated';
+ $('tier-label').textContent=`${level?`${DIFFICULTY_LEVELS.indexOf(level)+1} ${level.label}${state.metadata.provenance==='legacy-reassessed'?' · 舊局重評':' · 技巧評級'}`:'舊版／未評級'} · ${state.givens.filter(Boolean).length} 個已知數`;
+ $('current-difficulty-description').textContent=level?`本局驗證：${state.metadata.evidence.lowerLevels.length?`前 ${state.metadata.evidence.lowerLevels.length} 級策略停滯，`:''}第 ${DIFFICULTY_LEVELS.indexOf(level)+1} 級完成。`:'本局：舊版／未評級；目前策略未能完成，不代表更高難度。';
  $('hint').innerHTML=`<span>✧</span>提示 <small>${state.hints}</small>`;
  $('status').textContent=busy?'正在準備唯一解的題目…':notice|| (state.paused?'休息一下，進度留在這裡。':bad.size?`${bad.size} 格出現重複，檢查紅色的格子。`:pencil?'筆記模式 · 點數字加入或移除候選數':selected<0?'先選一格，再填入數字。':state.givens[selected]?'這是題目給的數字，不能更改。':'每一格，都是一小步。');
  if(complete(state)&&!wonShown){wonShown=true;$('victory-detail').textContent=`用時 ${format(state.elapsed)} · 使用 ${state.hints} 次提示`;$('victory').hidden=false;}
@@ -32,7 +42,7 @@ function input(d){if(!state||busy||dialogOpen||state.paused||complete(state))ret
 $('pencil').onclick=()=>{pencil=!pencil;notice='';render();};
 $('erase').onclick=()=>{if(state){settle();update(edit(state,selected,0));}};
 $('undo').onclick=()=>{if(state){settle();update(undo(state));}};
-const techniqueNames={'naked-single':'裸單：唯一候選','hidden-single':'隱單：區域唯一位置','locked-candidates':'鎖定候選','naked-pair':'裸數對','hidden-pair':'隱數對'};
+const techniqueNames={'naked-single':'裸單：唯一候選','hidden-single':'隱單：區域唯一位置','locked-candidates':'鎖定候選','naked-pair':'裸數對','hidden-pair':'隱數對','naked-triple':'裸三數組','x-wing':'X-Wing：雙線矩形'};
 const location=i=>`第 ${Math.floor(i/9)+1} 列第 ${i%9+1} 格`;
 const unitName=u=>`第 ${u.index+1} ${{row:'列',col:'行',box:'宮'}[u.type]}`;
 function clearHint(){hintPreview=null;evidenceShown=false;if($('hint-dialog').open){$('hint-dialog').close();dialogOpen=false;last=performance.now();}for(const c of cells)c.classList.remove('hint-support','hint-target');}
@@ -48,7 +58,7 @@ $('hint').onclick=openHint;
 $('hint-evidence').onclick=()=>{
  if(!hintPreview?.step||hintPreview.revision!==state.revision){clearHint();notice='盤面已變更，請重新取得提示。';render();return;}
  evidenceShown=true;const step=hintPreview.step,details=$('hint-details');details.replaceChildren();
- const explanation=document.createElement('p');explanation.textContent=({'naked-single':'依同行、同列與同宮排除後，此格只剩一個候選。','hidden-single':'在指定區域中，這個數字只剩一個位置可放。','locked-candidates':'來源區域中，此數字的候選全部落在交集，因此可從目標區域的交集外排除。','naked-pair':'同區域兩格只含相同兩個候選，其他格不能再使用這兩個數字。','hidden-pair':'同區域兩個數字只出現在同兩格，因此這兩格的其他候選可排除。'})[step.technique];details.append(explanation);
+ const explanation=document.createElement('p');explanation.textContent=({'naked-single':'依同行、同列與同宮排除後，此格只剩一個候選。','hidden-single':'在指定區域中，這個數字只剩一個位置可放。','locked-candidates':'來源區域中，此數字的候選全部落在交集，因此可從目標區域的交集外排除。','naked-pair':'同區域兩格只含相同兩個候選，其他格不能再使用這兩個數字。','hidden-pair':'同區域兩個數字只出現在同兩格，因此這兩格的其他候選可排除。','naked-triple':'同區域三格的候選聯集恰好只有三個數字（每格可有兩或三個候選），這三個數字必須分配在這三格，因此其他格可排除它們。','x-wing':'同一數字在兩列（或兩行）各只剩兩個候選位置，且對齊相同的兩行（或兩列），形成四角矩形。每條基準線必須放一個，因此可從兩條交叉線的其他格排除此數字。'})[step.technique];details.append(explanation);
  const actions=document.createElement('p');actions.textContent=[...step.placements.map(p=>`${location(p.cell)}填入 ${p.digit}`),...step.eliminations.map(p=>`${location(p.cell)}排除 ${p.digit}`)].join('；');details.append(actions);
  for(const i of [...new Set([...step.evidenceCells,...step.placements.map(p=>p.cell),...step.eliminations.map(p=>p.cell)])]){
   const item=document.createElement('div');item.className='hint-cell';const label=document.createElement('strong');label.textContent=`${location(i)}：`;item.append(label);
@@ -68,7 +78,7 @@ async function newPuzzle(tier){
  const seed=crypto.getRandomValues(new Uint32Array(1))[0];
  const puzzle=await requests.start({tier,seed});
  if(version!==requestVersion)return;
- state=createState(puzzle);selected=-1;pencil=false;wonShown=false;$('victory').hidden=true;persist();
+ state=createState(puzzle);$('difficulty').value=state.metadata.rating??'intro';describeSelection();selected=-1;pencil=false;wonShown=false;$('victory').hidden=true;persist();
  }catch(error){if(version!==requestVersion||error.code==='cancelled')return;notice=({timeout:'出題超過 8 秒，已停止。',attempts:'有限重試已用盡，未找到符合技巧評級的題目。',worker:'出題程式發生錯誤。'})[error.code]||'題目暫時無法產生。';notice+=' 原有進度仍保留，請再試一次。';$('status').textContent=notice;}
  finally{if(version===requestVersion){busy=false;last=performance.now();render();}}
 }
@@ -78,7 +88,7 @@ function confirmAction(title,text,action){settle();dialogOpen=true;pending=actio
 function closeConfirm(accept){$('confirm').close();dialogOpen=false;last=performance.now();const action=pending;pending=null;render();if(accept)action?.();}
 $('confirm-cancel').onclick=()=>closeConfirm(false);$('confirm-ok').onclick=()=>closeConfirm(true);$('confirm').addEventListener('cancel',e=>{e.preventDefault();closeConfirm(false);});
 $('new').onclick=()=>{const tier=$('difficulty').value;if(state)confirmAction('換一張新題？','目前這一局將被取代，筆記與進度也會清除。',()=>newPuzzle(tier));else newPuzzle(tier);};
-$('reset').onclick=()=>confirmAction('重新開始這一題？','只保留題目，清除填入的數字、筆記、時間與提示紀錄。',()=>{update(createState(state));selected=-1;pencil=false;wonShown=false;$('victory').hidden=true;render();});
+$('reset').onclick=()=>confirmAction('重新開始這一題？','只保留題目，清除填入的數字、筆記、時間與提示紀錄。',()=>{update(createState(state));$('difficulty').value=state.metadata.rating??'intro';describeSelection();selected=-1;pencil=false;wonShown=false;$('victory').hidden=true;render();});
 $('victory-new').onclick=()=>{$('victory').hidden=true;newPuzzle($('difficulty').value);};$('victory-close').onclick=()=>{$('victory').hidden=true;};
 $('help').onclick=()=>{settle();dialogOpen=true;$('help-dialog').showModal();render();};
 function closeHelp(){$('help-dialog').close();dialogOpen=false;last=performance.now();render();}
@@ -91,4 +101,4 @@ document.addEventListener('keydown',e=>{if(e.target.matches('select,input')||dia
  const arrows={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1};if(Object.hasOwn(arrows,e.key)){e.preventDefault();selected=Math.max(0,Math.min(80,(selected<0?0:selected)+arrows[e.key]));render();}
  else if(/^[1-9]$/.test(e.key)){e.preventDefault();input(Number(e.key));}else if(e.key.toLowerCase()==='n')$('pencil').click();else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();$('erase').click();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('undo').click();}
 });
-if(state){$('difficulty').value=state.tier;notice='已接續上次的進度。';render();}else newPuzzle('normal');
+if(state){$('difficulty').value=state.metadata.rating??'intro';describeSelection();notice='已接續上次的進度。';render();}else newPuzzle('intro');

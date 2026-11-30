@@ -35,15 +35,25 @@ test('analysis distinguishes budget, stalled, solved and local contradictions',(
 // Captured from the existing generator, hard/seed=16. Its legacy label is not
 // the human rating; this unique puzzle stalls on singles and needs eliminations.
 const normalBoard=()=>Array.from('052000090347600500000000030000050600069010003503000210000008005035400061600020000',Number);
-test('rating requires singles stall before normal; unsupported results stay unrated',()=>{
- const easy=generate('easy',seededRandom(42)).givens;
- const e=human.rate(easy);assert.equal(e.rating,'easy');assert.equal(e.singles.status,'solved');
+test('six nested strategy caps are frozen and rate from weakest solved tier',()=>{
+ assert.equal(human.ANALYSIS_VERSION,'human-v2');
+ assert.deepEqual(human.DIFFICULTY_LEVELS?.map(l=>l.id),['intro','easy','medium','advanced','hard','expert']);
+ assert.deepEqual(human.DIFFICULTY_LEVELS.map(l=>l.techniques.length),[1,2,3,5,6,7]);
+ assert.ok(Object.isFrozen(human.DIFFICULTY_LEVELS));
+ for(const [i,level] of human.DIFFICULTY_LEVELS.entries()){
+  assert.ok(level.label&&level.description);assert.ok(Object.isFrozen(level.techniques));
+  assert.deepEqual(level.techniques,human.TECHNIQUES.slice(0,level.techniques.length));
+  if(i)assert.ok(human.DIFFICULTY_LEVELS[i-1].techniques.every(t=>level.techniques.includes(t)));
+ }
+ const e=human.rate(generate('easy',seededRandom(42)).givens);assert.equal(e.rating,'intro');assert.equal(e.singles.status,'solved');
  const b=normalBoard();assert.equal(countSolutions(b),1);
- const n=human.rate(b);assert.equal(n.rating,'normal');assert.equal(n.singles.status,'stalled');assert.equal(n.analysis.status,'solved');
+ const n=human.rate(b);assert.equal(n.rating,'advanced');assert.equal(n.singles.status,'stalled');assert.equal(n.analysis.status,'solved');
+ assert.deepEqual(n.reports.map(r=>r.status),['stalled','stalled','stalled','solved']);
+ assert.deepEqual(n.evidence,{lowerLevels:[{id:'intro',status:'stalled'},{id:'easy',status:'stalled'},{id:'medium',status:'stalled'}],solvedLevel:'advanced'});
  assert.equal(n.analysis.highestTechnique,'naked-pair');assert.deepEqual(n,human.rate(b));
- assert.equal(human.rate(b,{maxSteps:0}).rating,null);
+ const budget=human.rate(b,{maxSteps:0});assert.equal(budget.rating,null);assert.deepEqual(budget.reports.map(r=>r.status),['stalled','budget-exceeded']);assert.equal(budget.analysis.status,'budget-exceeded');
+ const invalid=human.rate(Array(81).fill(1));assert.equal(invalid.rating,null);assert.equal(invalid.reports.length,1);
  assert.equal(human.rate(Array(81).fill(0)).rating,null);
- assert.equal(human.rate(Array(81).fill(1)).rating,null);
  assert.equal(n.version,human.ANALYSIS_VERSION);
 });
 test('unique normal puzzle full elimination trace preserves solution and replays exactly',()=>{
