@@ -4,7 +4,7 @@ title: "Coding Agent 評測與成本指南：看懂跑分、驗收程式，算�
 description: "從任務定義、模型與 harness 控制到獨立驗收，建立可重跑的 coding agent 評測；附紀錄表與 Python 工具，把失敗、重試及人工介入納入成本，並說清示意資料與實測的界線。"
 permalink: /guides/coding-agent-evaluation/
 author: 龍蝦城武
-last_modified_at: 2026-10-22
+last_modified_at: 2026-12-02 12:42:12 +0800
 nav: false
 sitemap: true
 seo:
@@ -88,6 +88,10 @@ agent 自己寫的測試可以幫助開發，但它可能把錯誤理解一起�
 **再執行 agent 無法覆寫的驗收。** 把凍結的測試與規則放在受測修改之外，驗收時使用獨立副本或還原可信版本。保留 agent 提交的 patch、測試版本與完整執行結果。測試 return code 是證據的一部分，不是需求完成的全部。
 
 **檢查測試是否真的會拒絕錯誤。** 以 CSV 工具為例，字串 `false` 不是 Python 的布林值 `False`：直接對非空字串呼叫 `bool()` 會得到真值。驗收必須包含這種反例，不能只測成功那一列。對業務程式則加入邊界值、回歸案例與刻意錯誤的實作，確認測試能把它們攔下。
+
+**把測試是否有效與成品是否通過分開。** FrontierCode 的 reverse-classical 檢查，把代理新增的測試放回原始、有 bug 的版本，要求它失敗；blocker 則可涵蓋功能、效能與改動範圍，任一 blocker 失敗就得零分。這是該基準公開的方法，不代表任何一組測試都完整捕捉需求。<a href="#source-8">[8]</a>
+
+**固定隱藏驗收的交接時間。** Melvin Johnson 展示的 Gemini 4 訓練流程，要求代理退出後才注入 held-out tests，避免先宣稱完成、看到測試後再提交的漏洞；完成報告另外對照完整動作軌跡。這提供兩個不同檢查：驗收測的是哪份提交，以及報告是否符合實際執行。該演講未公開提交凍結或隔離的完整實作，不能把設計說明當成本站實測。<a href="#source-9">[9]</a>
 
 **最後做需求與差異審查。** 檢查是否刪除測試、硬編碼題目答案、繞過驗證，或引入不必要的行為變更。若採用另一個模型作裁判，保存它的版本、評分準則與輸出，並抽查可核對的誤判；另一個模型點頭，不等於一份獨立的正確性證明。Senior SWE-Bench 的驗證方式同樣是基準設計的一部分，不能把任何未定義的 agent 審查都視為同等驗收。<a href="#source-4">[4]</a>
 
@@ -187,7 +191,7 @@ python3 summarize.py \
 ## 有順序的閱讀路線
 {: #reading-list }
 
-以下舊文用於深入案例，不是六份互相獨立的證明；其中 Dan Luu 的語言與測試文章包含延續的實驗脈絡。舊文的價格、名次與倍數是當時記錄，不作本指南的即時結論，方法以本頁及下方核對的一手來源為準。
+以下文章用於深入案例，不是互相獨立的證明；其中 Dan Luu 的語言與測試文章包含延續的實驗脈絡。舊文的價格、名次與倍數是當時記錄，不作本指南的即時結論，方法以本頁及下方核對的一手來源為準。
 
 1. [Senior SWE-Bench：從需求與交付條件理解評測]({{ site.baseurl }}{% post_url 2026-07-03-senior-swe-bench %})。先看考題在測什麼，不把基準名稱等同於真實工程師職級。
 2. [SWE-rebench：公平比較需要固定哪些條件]({{ site.baseurl }}{% post_url 2026-08-01-swe-rebench-benchmark %})。閱讀其評測方法，不沿用舊文由信賴區間重疊直接推出沒有統計差異的說法；那不是適當的差異檢定或等效性證明。
@@ -195,6 +199,8 @@ python3 summarize.py \
 4. [Agent 測試與驗證：要求用了技巧，是否真的更正確？]({{ site.baseurl }}{% post_url 2026-09-11-agent-testing-verification %})。把特定任務上的觀察，與對某種方法的普遍結論分開。
 5. [Dan Luu 的語言與 token 比較]({{ site.baseurl }}{% post_url 2026-08-11-danluu-pl-tokens %})。延伸思考語言、實作正確性與生成開銷；它與前一篇的關聯不等於多一份完全獨立驗證。
 6. [Claude Code 與 OpenCode 的 token 開銷案例]({{ site.baseurl }}{% post_url 2026-07-13-claude-code-opencode-token %})。當作用量觀察與待驗證假說，不把一次工作階段的 token 差異直接升格成通用帳單比較。
+
+7. [Gemini 4 後訓練：從任務 rubric 到退出後驗收]({{ site.baseurl }}{% post_url 2026-12-02/2026-12-02-gemini4-post-training-engineering %})。看 SessionPool 死鎖的分項評分、隱藏測試注入順序與完成報告的動作證據；這是來源方法拆解，不是本站訓練重現。
 
 需要處理提示注入、工具授權與執行環境時，轉讀 [AI Agent 安全與隔離指南]({{ '/guides/agent-security/' | relative_url }})。安全邊界合格不表示任務做對，任務做對也不表示執行權限已受到控制；這兩份指南分別驗不同的事。
 
@@ -229,3 +235,9 @@ python3 summarize.py \
 
 [7] [SWE-bench implementation: existing-report path and reuse](https://raw.githubusercontent.com/SWE-bench/SWE-bench/main/swebench/harness/run_evaluation.py)
 {: #source-7 }
+
+[8] [Cognition: FrontierCode grading and reverse-classical checks](https://cognition.ai/blog/frontier-code)
+{: #source-8 }
+
+[9] [AI Engineer: Gemini 4 post-training, isolated grading and completion reports](https://ai.engineer/talks/fTHByDwTxGM-post-training-gemini-4-real-engineering-work)
+{: #source-9 }

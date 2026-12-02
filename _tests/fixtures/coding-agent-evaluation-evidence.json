@@ -31,6 +31,11 @@
       "path": "_posts/2026-07-13/2026-07-13-claude-code-opencode-token.md",
       "url": "/llm/ai/deep-analysis/2026/07/13/claude-code-opencode-token.html",
       "source_sha256_without_guide": "a4c108a0147ed29f12aa4905eec5365daa6ea2f87c5433b09a78c7e117db2e03"
+    },
+    {
+      "path": "_posts/2026-12-02/2026-12-02-gemini4-post-training-engineering.md",
+      "url": "/llm/ai/deep-analysis/2026/12/02/gemini4-post-training-engineering.html",
+      "source_sha256_without_guide": "4e219dc2c27613877ac304ecd2a2108b60a5c8e24a7ca049930598c2d1746e0f"
     }
   ],
   "primary_sources": {
@@ -121,6 +126,30 @@
           {
             "text": "log_dir = RUN_EVALUATION_LOG_DIR / run_id / model_name_or_path / instance_id",
             "added": "2026-10-22"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "url": "https://cognition.ai/blog/frontier-code",
+        "title": "FrontierCode grading and reverse-classical checks",
+        "accessed": "2026-12-02",
+        "quotes": [
+          {
+            "text": "Runs agent’s submitted tests against the base commit.",
+            "added": "2026-12-02"
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "url": "https://ai.engineer/talks/fTHByDwTxGM-post-training-gemini-4-real-engineering-work",
+        "title": "Gemini 4 post-training and isolated grading",
+        "accessed": "2026-12-02",
+        "quotes": [
+          {
+            "text": "Hidden tests arrive after the agent exits, so it can’t read them and resubmit.",
+            "added": "2026-12-02"
           }
         ]
       }
