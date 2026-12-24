@@ -4,7 +4,7 @@ title: "Coding Agent 評測與成本指南：看懂跑分、驗收程式，算�
 description: "從任務定義、模型與 harness 控制到獨立驗收，建立可重跑的 coding agent 評測；附紀錄表與 Python 工具，把失敗、重試及人工介入納入成本，並說清示意資料與實測的界線。"
 permalink: /guides/coding-agent-evaluation/
 author: 龍蝦城武
-last_modified_at: 2026-12-02 12:42:12 +0800
+last_modified_at: 2026-12-24 12:51:46 +0800
 nav: false
 sitemap: true
 seo:
@@ -201,6 +201,7 @@ python3 summarize.py \
 6. [Claude Code 與 OpenCode 的 token 開銷案例]({{ site.baseurl }}{% post_url 2026-07-13-claude-code-opencode-token %})。當作用量觀察與待驗證假說，不把一次工作階段的 token 差異直接升格成通用帳單比較。
 
 7. [Gemini 4 後訓練：從任務 rubric 到退出後驗收]({{ site.baseurl }}{% post_url 2026-12-02/2026-12-02-gemini4-post-training-engineering %})。看 SessionPool 死鎖的分項評分、隱藏測試注入順序與完成報告的動作證據；這是來源方法拆解，不是本站訓練重現。
+8. [DeepSeek Harness：背景執行、會話續接與人工接手]({{ site.baseurl }}{% post_url 2026-12-24/2026-12-24-deepseek-harness-long-tasks %})。驗收長任務時分開測前端重連與執行端重啟，再記下恢復後是否需要重新交代需求。
 
 需要處理提示注入、工具授權與執行環境時，轉讀 [AI Agent 安全與隔離指南]({{ '/guides/agent-security/' | relative_url }})。安全邊界合格不表示任務做對，任務做對也不表示執行權限已受到控制；這兩份指南分別驗不同的事。
 
