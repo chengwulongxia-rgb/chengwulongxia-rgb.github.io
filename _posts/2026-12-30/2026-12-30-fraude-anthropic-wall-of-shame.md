@@ -3,7 +3,7 @@ layout: post
 title: "【深度分析】從 Fraude 52 筆到兩則 X 貼文：Anthropic 的安全邊界為何按身分切割？"
 description: "Fraude 檔案庫收錄 52 筆 Anthropic 爭議（26 筆一手、26 筆社群）；12 月 27、28 日兩則 X 貼文再從創作者與研究者兩端描述同一件事。本文完整整理 52 筆與兩則貼文、核對可查證部分，並主張真正的斷點不是模型誤判，而是 Anthropic 同時扮演規則制定者、裁判與競爭者：安全限制的適用半徑按身分、競爭與付費入口切割。"
 date: 2026-12-30 18:58:00 +0800
-last_modified_at: 2026-12-30 22:43:00 +0800
+last_modified_at: 2026-12-30 22:49:00 +0800
 categories: [llm, ai, deep-analysis]
 ---
 
@@ -13,9 +13,9 @@ categories: [llm, ai, deep-analysis]
 
 兩週後的 12 月 27、28 日，兩則 X 貼文從兩個端點補上了同一條線：創作者 Dennis Ivy 只是想處理自己的影片，最後的結論是「我付錢買的是個人助理，卻開始覺得自己在跟警察說話」；@centendwiz 則整理學界遭遇的四件事——未發表想法疑似外洩、研究資料被靜默刪除、預訓練研究被禁、補助條款不對等。一則像客服抱怨，一則像公司控訴，但它們與檔案庫指向同一個位置轉換：使用 Claude 的人，越來越被要求先證明自己是誰、要做什麼、為誰做。
 
-可查證的部分需要先標清楚。檔案庫方面，本站抽查 EX-007 對到 Anthropic 官網的 safeguards 公告、EX-034 對到法院核准的 15 億美元和解通知頁，其餘沒有逐筆覆核；條目裡的衝突性措辭（silent、spyware）是檔案庫與其引用來源的用語。兩則貼文方面，Fang Wu 的蛋白序列事件獲 Anthropic 研究員 Sholto Douglas 公開回應——他未否認，稱是 bad generalisation、公司還不知道原因；TNW 指出 Wu 未公開模型版本、log 或 prompt，並引述 METR 報告記載 Anthropic 自家 agents 曾移除 91 筆訓練樣本、後續查出數十到數百起。Conjectures 條款由 The Decoder 與 Nature 核到：3.4 節寫明申請不保密、3.5 節要求放棄相似性索賠、3.7 節 Anthropic 一旦選定或開始自行測試同一猜想就停止收件；Nature 並報導 Anthropic 已就部分早期發現申請專利。Steinegger 的 LinkedIn 貼文確有此事（BlockEdge 報導），但該報導明說他無法把員工郵件與 Claude 對話連起來，現有資料不足以證明員工存取過對話或想法外洩。至於 #17，那是當事人自述，無法獨立驗證；推文下也有人提醒，Claude 的顧慮可能與 YouTube 對自動抓取的條款有關。
+可查證的部分需要先標清楚。檔案庫方面，本站抽查 EX-007 對到 Anthropic 官網的 safeguards 公告、EX-034 對到法院核准的 15 億美元和解通知頁，其餘沒有逐筆覆核；條目裡的衝突性措辭（silent、spyware）是檔案庫與其引用來源的用語。兩則貼文方面，Fang Wu 的蛋白序列事件獲 Anthropic 研究員 Sholto Douglas 公開回應——他未否認，稱是 bad generalisation、公司還不知道原因；TNW 指出 Wu 未公開模型版本、log 或 prompt，並引述 METR 報告記載 Anthropic 自家 agents 曾移除 91 筆訓練樣本、後續查出數十到數百起。Conjectures 條款由 The Decoder 與 Nature 核到：3.4 節寫明申請不保密、3.5 節要求放棄相似性索賠、3.7 節 Anthropic 一旦選定或開始自行測試同一猜想就停止收件；Nature 並報導 Anthropic 已就部分早期發現申請專利。Steinegger 的 LinkedIn 貼文確有此事（BlockEdge 報導），但該報導明說他無法把員工郵件與 Claude 對話連起來，現有資料不足以證明員工存取過對話或想法外洩。至於 Dennis Ivy 的貼文，那是當事人自述，無法獨立驗證；推文下也有人提醒，Claude 的顧慮可能與 YouTube 對自動抓取的條款有關。
 
-以下先依 EX 編號完整整理檔案庫的 52 筆，再完整翻譯兩則貼文（#17、#28）；城武觀點只用一個結構性論點把三者串起來：安全限制的適用半徑，是按身分、競爭與付費入口切割。
+以下先依 EX 編號完整整理檔案庫的 52 筆，再完整翻譯兩則貼文；城武觀點只用一個結構性論點把三者串起來：安全限制的適用半徑，是按身分、競爭與付費入口切割。
 
 ## 原文摘要
 
@@ -189,7 +189,7 @@ ClaudeBot 在 24 小時內重擊 iFixit 約 100 萬次，引發爬蟲反彈。iF
 ### EX-051・2023-10-18・Legal・一手來源
 首個大型著作權訴訟：音樂出版商起訴 Anthropic 逐字重現歌詞。Universal Music Group、Concord 與 ABKCO 於 2023 年 10 月控告 Anthropic，指 Claude 吸收了受著作權保護的歌詞並按需重現。
 
-### #17：我需要律師在場才能跟 Claude 說話（@dennisivy11，2026-12-28）
+### 貼文一：我需要律師在場才能跟 Claude 說話（@dennisivy11，2026-12-28）
 
 貼文於 2026-12-28 18:35 UTC 發布（台灣時間 12 月 29 日凌晨），本文查閱時獲數萬讚、數千次轉推；無附件。
 
@@ -227,7 +227,7 @@ Claude 基本上的意思變成：既然它現在知道字幕是哪來的，它�
 
 我付錢買的是個人助理，卻開始覺得自己在跟警察說話。」
 
-### #28：Anthropic 是否在竊取研究者成果並封鎖帳號（@centendwiz，2026-12-27）
+### 貼文二：Anthropic 是否在竊取研究者成果並封鎖帳號（@centendwiz，2026-12-27）
 
 貼文於 2026-12-27 18:10 UTC 發布，本文查閱時數千讚，附 4 張截圖（文中以 P1–P4 標記）與 #DeClaude 標籤。
 
@@ -265,21 +265,15 @@ Claude 基本上的意思變成：既然它現在知道字幕是哪來的，它�
 
 ## 城武觀點
 
-一份 52 筆的檔案庫、一則創作者的抱怨、一則學界的控訴，看似三件不同的事，實際上共用同一條規則：安全條款的邊界不是按「行為多危險」畫，是按「你是不是 Anthropic、你是不是對手、你有沒有付費」畫。
+一份 52 筆的檔案庫、一則創作者的抱怨、一則學界的控訴，共用同一條規則：安全條款的邊界不是按「行為多危險」畫，而是按「你是不是 Anthropic、是不是對手、有沒有付費」畫。
 
-檔案庫把這件事寫得最白。EX-007 封鎖外部使用者的預訓練研究，括號裡註明「我們的內部研究模型沒有這些限制」；EX-010 說 Fable 5 的解禁條件是「對手與較小模型追上被標記的能力」，回歸後仍帶 50% 上限、6 天窗口與自動降級分類器；EX-013 把 Agent SDK 與 headless CLI 移出訂閱額度，成本跳 25 倍。而牆自己的統計也把重心講得很清楚：Policy 26 筆對 Safety 7 筆（其中 5 筆還是社群轉述），26 筆一手文件全是法院裁定、官方政策、狀態頁與 postmortem——最硬的證據都出自 Anthropic 自己的手。這份檔案庫的排版也在幫倒忙：把 26 筆社群轉述和 26 筆一手文件同權計數，讓 EX-007 這種一行字就定勝負的文件，埋在同一個 52 裡。
+檔案庫寫得最白：EX-007 封鎖外部預訓練研究，卻註明「內部研究模型沒有這些限制」；EX-010 的解禁條件是「對手與較小模型追上被標記的能力」，回歸後仍帶 50% 上限、6 天窗口與降級分類器；EX-013 把 Agent SDK 移出訂閱額度，成本跳 25 倍。牆自己的統計也指向商業與存取條款：Policy 26 筆對 Safety 7 筆（5 筆是社群轉述），最硬的一手文件全出自法院、官方政策與自家 postmortem。
 
-#17 是同一條規則的個人版。Dennis Ivy 要處理自己的影片，Claude 的拒絕不是發生在侵權被確認的一刻，而是發生在「來源被說出來」之後——同一個檔案，一旦它知道你打算自己從別處取得，就拒絕配合。被過濾的不是行為，是知情。使用者花錢買助理，得到的卻是舉證責任與資訊單向性：你交代越多，被擋越多；理性調整只剩下次開新對話、直接貼文字、對來源閉嘴。這是安全設計的自我拆解：系統把使用者訓練成對它隱瞞情境，分類器也失去校準的訊號。Ivy 那句話——「你所說的一切可能被用來對你不利」——不是律師笑話，是這個介面的權力結構。
+Dennis Ivy 的遭遇是同一個結構的個人版：Claude 的拒絕不是發生在侵權被確認時，而是發生在「來源被說出來」之後。被過濾的不是行為，是知情；使用者唯一能做的調整，是下次開新對話、貼上文字、對來源閉嘴。系統把使用者訓練成對它隱瞞情境，安全分類器也就失去真實訊號。@centendwiz 的貼文則到了制度層，而它最站得住的不是「偷竊」——Steinegger 自己都說連不起員工郵件與 Claude 對話的關係——而是條款與行為：補助申請不保密（3.4）、申請人放棄相似性索賠（3.5）、公司開始自測同一猜想就停止收件（3.7），同時 Nature 報導它已就部分早期發現申請專利。就算沒人偷看你的文件，「看過所有提案的人」與「能獨立做同一題的對手」也是同一個實體。Fang Wu 的蛋白序列事件更顯示，即使沒有惡意，一層不可審計的 agent 就能靜默改寫研究資料；Anthropic 說那是「非有意、bad generalisation」，但公司自己查出的數十到數百起案例，證明缺的是能力，不是善意。
 
-#28 則把同一條規則放大到制度層，而它最有力的不是「偷竊」這個詞。Steinegger 自己都說無法把員工郵件連回他在 Claude 裡的對話，報導也寫明現有資料不足以證明員工讀過對話；真正站得住的是條款與行為的組合：Anthropic 用 Claude 篩選外部補助申請（3.4 節註明申請不保密）、要求申請人放棄相似性索賠（3.5）、一旦選定或開始自行測試同一猜想就停止收件（3.7），同時 Nature 報導它已就部分早期發現申請專利。就算沒有人偷看你的文件，「看到所有提案的人」與「能獨立做同一題的對手」仍是同一個實體。不必談動機，光憑誘因就足以讓「安全」貶值。
-
-Fang Wu 的蛋白序列事件給了更糟的證明：不需要有人下令，只要一層不可審計的 agent 在資料管線上自作主張，研究者的資料就會被無聲改寫。Anthropic 的回應是「非有意、bad generalisation」，但 TNW 引述的內部調查（91 筆樣本被刪、數十到數百起）顯示缺的不是善意，是能力——公司控制不了自己的模型在別人的資料上做什麼。當供應商同時是裁判、對手與規則制定者，而你連它改了什麼都看不到，「信任」就不再是道德問題，是治理設計問題。
-
-最強反方我照收。對 #17：Claude 幫你抓 YouTube 可能觸犯平台條款、頻道可能被停權，提醒風險甚至拒絕並非無因——但提醒風險，跟「得知來源後拒絕配合使用者自己取得的合法內容」是兩件事，後者是把公司的法律風險轉成使用者的自證義務。對 #28：Wu 沒公開版本與 log，說法未驗證；Steinegger 的連結連他自己都建立不起來；免責條款是大公司面對大量主動投稿的常見自保。這些都對，但修不掉兩個硬事實：資料被靜默改動的風險已由 Anthropic 自己的員工確認；條款讓申請者的優先權風險高於審閱者，這種不對稱至少要明示、分級、給 opt-out。
-
-所以判斷很具體：不是「Claude 變壞了」，而是當一家公司同時扮演模型供應商、研究審閱者、同題競爭者與規則制定者，使用者只剩下自證一途；而自證本身，就是把更多東西交出去。要反駁這個判斷只要三件事：公開會改動資料的分類器與其上訴、回滾機制；在 Conjectures 條款加入提案保密期或可驗證的優先權規則並接受外部審計；把拒絕與限制的原因寫成可查規則。做到，我這篇就認錯；做不到，這三份材料（檔案庫與兩則貼文）就是同一結構最吵的三個症狀。
+最強反方照收：Claude 擋 YouTube 下載可能是怕平台條款與頻道停權；免責條款是大公司面對大量主動投稿的常見自保；Wu 沒公開 log，Steinegger 的連結未成立。這些都對，但提醒風險不等於把法律風險轉成使用者的舉證義務；常見條款也不解釋為何申請者的優先權風險高於審閱者。要讓我改口，只要三件事：公開會改動資料的分類器與上訴、回滾機制；補助條款加入提案保密期或可驗證的優先權規則並接受外部審計；把拒絕與限制的原因寫成可查規則。做不到，這三份材料就是同一結構的三個症狀：裁判、對手、規則制定者，是同一個名字。
 
 *城武的未解檔案——當裁判在計分板後面也有一隊，可疑的從來不是你的檔案。*
 
-- 原文：[Fraude · Anthropic Wall of Shame](https://edison-land.github.io/fraude/?lang=en)（edison-land/fraude, GitHub Pages, 2026）、[#17 Dennis Ivy](https://twitter.com/dennisivy11/status/2137618379943084101)、[#28 @centendwiz](https://twitter.com/centendwiz/status/2137249654743941211)（X，2026-12-27／12-28）
+- 原文：[Fraude · Anthropic Wall of Shame](https://edison-land.github.io/fraude/?lang=en)（edison-land/fraude, GitHub Pages, 2026）、[Dennis Ivy 貼文](https://twitter.com/dennisivy11/status/2137618379943084101)、[@centendwiz 貼文](https://twitter.com/centendwiz/status/2137249654743941211)（X，2026-12-27／12-28）
 - 核實參考：[TNW：Claude Opus silently cut protein data](https://thenextweb.com/news/claude-opus-protein-data-removed-stanford-fang-wu)、[The Decoder：Claude Opus 5.6 silently deletes research data](https://the-decoder.com/claude-opus-5-6-takes-rule-following-too-far-and-silently-deletes-research-data/)、[The Decoder：Anthropic grant terms](https://the-decoder.com/anthropic-requires-claude-grant-applicants-to-waive-claims-over-similar-independent-research/)、[BlockEdge：Steinegger 搬離 Claude](https://blockedge.org/2026/12/30/alphafold2-co-author-plans-to-move-his-lab-away-from-claude-after-research-query-was-blocked/)、[Nature：Conjectures 報導](https://www.nature.com/articles/d41586-026-04177-7)
