@@ -1,8 +1,9 @@
 ---
 layout: post
 title: "【深度分析】Fraude 恥辱牆：52 筆 Anthropic 爭議證據如何分類、溯源，哪些又只是社群說法"
-description: "Fraude 是一個以 GitHub Issue 與 PR 維護的雙語證據檔案庫，收錄 2023 年 10 月至 2026 年 12 月共 52 筆 Anthropic 相關紀錄，其中 26 筆標為一手來源、26 筆為社群報告。本文整理它的分類統計、投稿與發布流程與全部 52 筆條目，並分開標示檔案庫的分類標籤、轉述他人說法與可直接追查的官方或法院文件，另記錄本站抽查兩筆一手來源的核對結果。"
+description: "Fraude 是一個以 GitHub Issue 與 PR 維護的雙語證據檔案庫，收錄 2023 年 10 月至 2026 年 12 月共 52 筆 Anthropic 相關紀錄，其中 26 筆標為一手來源、26 筆為社群報告。本文整理它的分類統計、投稿與發布流程與全部 52 筆條目，以標籤統計年份、類別與來源類型分布，並分開標示檔案庫的編者標籤、轉述他人說法與可直接追查的官方或法院文件，另記錄本站抽查兩筆一手來源的核對結果。"
 date: 2026-12-30 18:58:00 +0800
+last_modified_at: 2026-12-30 19:02:00 +0800
 categories: [llm, ai, deep-analysis]
 ---
 
@@ -13,6 +14,18 @@ categories: [llm, ai, deep-analysis]
 檔案庫的維護方式寫在 README：投稿者透過 GitHub Issue 的 primary-evidence 或 community-report 模板提交來源連結或已遮敏材料，或在 Pull Request 中把雙語條目加進 `data/threads.json`（同步一份到 `public/data/threads.json`）並把原附件放進 `public/evidence/`，執行 `npm run verify && npm run build`，合併回 main 後自動驗證並部署到 GitHub Pages。授權是 MIT + NO CLAUDE（MITNC-1.0），對一般人採寬鬆 MIT 條款，唯獨把 Anthropic, PBC 與其爬蟲及模型列為排除對象。GitHub repo 建立於 2026 年 12 月 21 日，這篇文章查閱時顯示 43 顆星、版本 2.0.0。
 
 閱讀時需要分開三層。第一層是可直接追查的原始文件：法院裁定、Anthropic 自家的公告、狀態頁與工程 postmortem。第二層是檔案庫自己的編輯作業：每筆條目的一句話摘要、主題標籤與星號推薦都是編者加的。第三層是社群報告，頁面的 About 區塊明言「Community reports reflect their authors' accounts」，也就是轉述發文者的說法，不是檔案庫獨立查證的結論。本站抽查了兩筆一手來源：EX-007 的預訓練封鎖政策可在 anthropic.com/news/expanding-safeguards-ai-research 對到官方標題與敘述；EX-034 的 15 億美元和解確有法院核准的正式通知頁 anthropiccopyrightsettlement.com。這只代表抽樣的兩筆能追到官方或法院頁面，不是對其餘 50 筆的驗證；條目裡像「silent censorship」「Anthropic calls it 'expected'」這類衝突性描述，仍是檔案庫與其引用來源的措辭。
+
+## 綜合：這 52 筆紀錄在講什麼
+
+把 52 筆放在一起看，這份檔案庫記錄的主體不是模型安全事件，而是集中在 2026 年的存取、定價與授權政策爭議，更早之前則是 2023–2025 年的著作權訴訟與零星品質事故。
+
+以檔案庫自己的標籤計算，52 筆中有 37 筆（約 71%）落在 2026 年，2025 年 12 筆、2024 年 2 筆、2023 年 1 筆；最新 7 筆集中在 12 月 18 至 20 日，而 repo 建立於 12 月 21 日，這個分布同時反映事件密度與檔案庫的收錄視窗，不能直接當成 Anthropic 歷年爭議的完整母體。
+
+分類上，Policy 26 筆正好佔一半，其餘為 Legal 9、Safety 7、Reliability 7、Quality 3。再看來源類型：Policy 的 26 筆中有 15 筆是社群報告、11 筆是一手來源；Quality 3 筆全部是一手來源；Reliability 7 筆有 5 筆一手；Safety 7 筆則有 5 筆是社群報告。也就是說，這面牆上最容易用官方文件佐證的是品質事故與服務中斷（postmortem、狀態頁、事件報告），政策類則有一半以上靠社群轉述撐起來。
+
+沿時間看，主線換過三次。2023–2025 年以著作權與爬蟲爭議為中心：EX-051 音樂出版商訴訟、EX-049 作家集體訴訟、EX-044 與 EX-045 法院認定逾 700 萬份盜版書、EX-034 的 15 億美元和解、EX-046 Reddit 提訴、EX-050 ClaudeBot 重擊 iFixit。2025 下半年到 2026 年初，配額、降級與品質事故開始密集：EX-042 每週配額、EX-038 與 EX-016 兩次品質 postmortem、EX-022 的 prompt-cache TTL、EX-025 的 AMD 主管報告。2026 年則幾乎被政策與存取限制佔滿：Fable 5 的停用與重新部署（EX-011、EX-010、EX-009、EX-008）、把 Agent SDK 切出訂閱額度（EX-013）、對競爭對手與第三方 wrapper 的封鎖（EX-036、EX-041、EX-047、EX-024）、中國使用者停權潮（EX-052）、預訓練研究封鎖（EX-007）；同時最具體的新型風險落在安全與權限：MCP STDIO RCE 爭議（EX-020）、Claude 進入機密網路後無法關閉（EX-017）、以及國家關聯攻擊者用 Claude Code 自主探測約 30 個目標（EX-037）。
+
+因此，「52 筆」不是 52 次同類事件：它混合了法院裁定、公司自家公告、工程 postmortem，以及 Twitter/X 與部落格上的使用者指控。要把它當成事件清單讀，得先接受這個分母：一手文件 26 筆、社群轉述 26 筆，且政策類佔一半以上。
 
 ## 原文摘要
 
